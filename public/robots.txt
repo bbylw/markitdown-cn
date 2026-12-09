@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://markitdown.ndjp.net/sitemap.xml

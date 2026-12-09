@@ -19,12 +19,39 @@
   scrollbar-color: #2a2a32 transparent;
 }
 
+:root {
+  color-scheme: dark;
+}
+
 html {
   scroll-behavior: smooth;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+section[id] {
+  scroll-margin-top: 4.5rem;
+}
+
+::selection {
+  background: #e8925c;
+  color: #0c0c0f;
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid #e8925c;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
 body {
   background: #0c0c0f;
+  overflow-x: hidden;
 }
 
 .grain::before {
@@ -42,6 +69,11 @@ body {
 }
 
 .fade-in {
+  opacity: 1;
+  transform: none;
+}
+
+.js-reveal .fade-in {
   opacity: 0;
   transform: translateY(24px);
   transition:
@@ -49,7 +81,7 @@ body {
     transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.fade-in.visible {
+.js-reveal .fade-in.visible {
   opacity: 1;
   transform: translateY(0);
 }
@@ -124,9 +156,18 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fade-in {
+  .fade-in,
+  .js-reveal .fade-in {
     opacity: 1;
     transform: none;
     transition: none;
+  }
+
+  .format-card {
+    transition: none;
+  }
+
+  .format-card:hover {
+    transform: none;
   }
 }
