@@ -1,0 +1,22 @@
+{
+  "name": "markitdown-cn",
+  "version": "0.1.10",
+  "private": true,
+  "description": "MarkItDown 中文文档站 — 本文档汉化自 microsoft/markitdown",
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vp build",
+    "preview": "vp preview",
+    "check": "vp check"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "tailwindcss": "^4.3.5",
+    "vite-plus": "^1.10.0"
+  },
+  "engines": {
+    "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
+  },
+  "packageManager": "pnpm@12.28.0"
+}

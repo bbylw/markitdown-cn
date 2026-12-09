@@ -1,0 +1,132 @@
+@import "tailwindcss";
+
+@theme {
+  --color-surface: #0c0c0f;
+  --color-card: #16161a;
+  --color-border: #2a2a32;
+  --color-accent: #e8925c;
+  --color-accent-soft: #e8925c22;
+  --color-muted: #72727e;
+  --color-text: #ececf1;
+  --color-text-dim: #a0a0ab;
+  --font-display: "Space Grotesk", "Noto Sans SC", sans-serif;
+  --font-body: "Noto Sans SC", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2a2a32 transparent;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: #0c0c0f;
+}
+
+.grain::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 9999;
+}
+
+.glow-line {
+  background: linear-gradient(90deg, transparent, #e8925c44, transparent);
+  height: 1px;
+}
+
+.fade-in {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.fade-in.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.code-block {
+  background: #111115;
+  border: 1px solid #2a2a32;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.code-block pre {
+  padding: 1.25rem 1.5rem;
+  overflow-x: auto;
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+
+.code-header {
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid #2a2a32;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  color: #72727e;
+}
+
+.code-header .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.format-card {
+  background: #16161a;
+  border: 1px solid #2a2a32;
+  border-radius: 16px;
+  padding: 1.5rem;
+  transition:
+    border-color 0.3s,
+    transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.format-card:hover {
+  border-color: #e8925c55;
+  transform: translateY(-2px);
+}
+
+.nav-link {
+  position: relative;
+  transition: color 0.2s;
+}
+
+.nav-link::after {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 0;
+  height: 1px;
+  background: #e8925c;
+  transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nav-link:hover::after {
+  width: 100%;
+}
+
+.nav-link:hover {
+  color: #e8925c;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-in {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}

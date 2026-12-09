@@ -1,189 +1,122 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>MarkItDown — 将任意文件转换为 Markdown</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        surface: '#0c0c0f',
-                        card: '#16161a',
-                        border: '#2a2a32',
-                        accent: '#e8925c',
-                        'accent-soft': '#e8925c22',
-                        muted: '#72727e',
-                        text: '#ececf1',
-                        'text-dim': '#a0a0ab',
-                    },
-                    fontFamily: {
-                        display: ['"Space Grotesk"', '"Noto Sans SC"', 'sans-serif'],
-                        body: ['"Noto Sans SC"', 'sans-serif'],
-                        mono: ['"JetBrains Mono"', 'monospace'],
-                    },
-                }
-            }
-        }
-    </script>
-    <style>
-        * { scrollbar-width: thin; scrollbar-color: #2a2a32 transparent; }
-        html { scroll-behavior: smooth; }
-        body { background: #0c0c0f; }
-
-        .grain::before {
-            content: '';
-            position: fixed;
-            inset: 0;
-            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
-            pointer-events: none;
-            z-index: 9999;
-        }
-
-        .glow-line {
-            background: linear-gradient(90deg, transparent, #e8925c44, transparent);
-            height: 1px;
-        }
-
-        .fade-in {
-            opacity: 0;
-            transform: translateY(24px);
-            transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        .fade-in.visible {
-            opacity: 1;
-            transform: translateY(0);
-        }
-
-        .code-block {
-            background: #111115;
-            border: 1px solid #2a2a32;
-            border-radius: 12px;
-            overflow: hidden;
-        }
-        .code-block pre {
-            padding: 1.25rem 1.5rem;
-            overflow-x: auto;
-            font-size: 0.875rem;
-            line-height: 1.7;
-        }
-        .code-header {
-            padding: 0.6rem 1rem;
-            border-bottom: 1px solid #2a2a32;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            font-size: 0.75rem;
-            color: #72727e;
-        }
-        .code-header .dot { width: 8px; height: 8px; border-radius: 50%; }
-
-        .format-card {
-            background: #16161a;
-            border: 1px solid #2a2a32;
-            border-radius: 16px;
-            padding: 1.5rem;
-            transition: border-color 0.3s, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        .format-card:hover {
-            border-color: #e8925c55;
-            transform: translateY(-2px);
-        }
-
-        .nav-link {
-            position: relative;
-            transition: color 0.2s;
-        }
-        .nav-link::after {
-            content: '';
-            position: absolute;
-            bottom: -2px; left: 0;
-            width: 0; height: 1px;
-            background: #e8925c;
-            transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        .nav-link:hover::after { width: 100%; }
-        .nav-link:hover { color: #e8925c; }
-
-        @media (prefers-reduced-motion: reduce) {
-            .fade-in { opacity: 1; transform: none; transition: none; }
-        }
-    </style>
-</head>
-<body class="grain font-body text-text antialiased">
-
+    <meta
+      name="description"
+      content="MarkItDown 中文文档 — 将任意文件转换为 Markdown，供 LLM 和文本分析管道使用。"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body class="grain font-body text-text antialiased">
     <!-- Navigation -->
-    <nav class="fixed top-0 inset-x-0 z-50 backdrop-blur-xl bg-surface/70 border-b border-border/50">
-        <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-            <a href="#" class="font-display font-bold text-lg tracking-tight">
-                Mark<span class="text-accent">It</span>Down
-            </a>
-            <div class="hidden md:flex items-center gap-8 text-sm text-text-dim">
-                <a href="#features" class="nav-link">功能</a>
-                <a href="#formats" class="nav-link">格式</a>
-                <a href="#install" class="nav-link">安装</a>
-                <a href="#usage" class="nav-link">使用</a>
-                <a href="#plugins" class="nav-link">插件</a>
-                <a href="#contribute" class="nav-link">贡献</a>
-            </div>
-            <a href="https://github.com/microsoft/markitdown" target="_blank"
-               class="flex items-center gap-2 text-sm text-text-dim hover:text-accent transition-colors">
-                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-                GitHub
-            </a>
+    <nav
+      class="fixed top-0 inset-x-0 z-50 backdrop-blur-xl bg-surface/70 border-b border-border/50"
+    >
+      <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+        <a href="#" class="font-display font-bold text-lg tracking-tight">
+          Mark<span class="text-accent">It</span>Down
+        </a>
+        <div class="hidden md:flex items-center gap-8 text-sm text-text-dim">
+          <a href="#features" class="nav-link">功能</a>
+          <a href="#formats" class="nav-link">格式</a>
+          <a href="#install" class="nav-link">安装</a>
+          <a href="#usage" class="nav-link">使用</a>
+          <a href="#plugins" class="nav-link">插件</a>
+          <a href="#contribute" class="nav-link">贡献</a>
         </div>
+        <a
+          href="https://github.com/microsoft/markitdown"
+          target="_blank"
+          class="flex items-center gap-2 text-sm text-text-dim hover:text-accent transition-colors"
+        >
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+            <path
+              d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"
+            />
+          </svg>
+          GitHub
+        </a>
+      </div>
     </nav>
 
     <!-- Hero -->
     <section class="relative min-h-[100dvh] flex items-center justify-center overflow-hidden">
-        <!-- Background mesh -->
-        <div class="absolute inset-0">
-            <div class="absolute top-1/4 -left-32 w-[500px] h-[500px] rounded-full bg-accent/5 blur-[120px]"></div>
-            <div class="absolute bottom-1/4 -right-32 w-[400px] h-[400px] rounded-full bg-accent/3 blur-[100px]"></div>
-        </div>
+      <!-- Background mesh -->
+      <div class="absolute inset-0">
+        <div
+          class="absolute top-1/4 -left-32 w-[500px] h-[500px] rounded-full bg-accent/5 blur-[120px]"
+        ></div>
+        <div
+          class="absolute bottom-1/4 -right-32 w-[400px] h-[400px] rounded-full bg-accent/3 blur-[100px]"
+        ></div>
+      </div>
 
-        <div class="relative max-w-6xl mx-auto px-6 pt-24 pb-16">
-            <div class="grid lg:grid-cols-[1.2fr_1fr] gap-16 items-center">
-                <div class="fade-in">
-                    <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-border text-xs text-text-dim mb-8">
-                        <span class="w-2 h-2 rounded-full bg-accent animate-pulse"></span>
-                        由 Microsoft AutoGen 团队构建
-                    </div>
-                    <h1 class="font-display font-bold text-5xl lg:text-6xl xl:text-7xl tracking-tighter leading-[1.05] mb-6">
-                        任意文件<br>
-                        <span class="text-accent">转为 Markdown</span>
-                    </h1>
-                    <p class="text-text-dim text-lg leading-relaxed max-w-[50ch] mb-10">
-                        MarkItDown 是一个轻量级 Python 工具，将各种文件格式转换为 Markdown，
-                        专为 LLM 和文本分析管道设计。保留标题、列表、表格、链接等关键文档结构。
-                    </p>
-                    <div class="flex flex-wrap gap-4">
-                        <a href="#install"
-                           class="inline-flex items-center gap-2 px-7 py-3.5 bg-accent text-surface font-display font-semibold text-sm rounded-xl hover:brightness-110 transition-all active:scale-[0.98]">
-                            开始使用
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-                        </a>
-                        <a href="https://pypi.org/project/markitdown/" target="_blank"
-                           class="inline-flex items-center gap-2 px-7 py-3.5 border border-border text-text-dim font-display font-medium text-sm rounded-xl hover:border-accent/50 hover:text-text transition-all">
-                            PyPI ↗
-                        </a>
-                    </div>
-                </div>
+      <div class="relative max-w-6xl mx-auto px-6 pt-24 pb-16">
+        <div class="grid lg:grid-cols-[1.2fr_1fr] gap-16 items-center">
+          <div class="fade-in">
+            <div
+              class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-border text-xs text-text-dim mb-8"
+            >
+              <span class="w-2 h-2 rounded-full bg-accent animate-pulse"></span>
+              由 Microsoft AutoGen 团队构建 · v0.1.10
+            </div>
+            <h1
+              class="font-display font-bold text-5xl lg:text-6xl xl:text-7xl tracking-tighter leading-[1.05] mb-6"
+            >
+              任意文件<br />
+              <span class="text-accent">转为 Markdown</span>
+            </h1>
+            <p class="text-text-dim text-lg leading-relaxed max-w-[50ch] mb-10">
+              MarkItDown 是一个轻量级 Python 工具，将各种文件格式转换为 Markdown，
+              专为 LLM 和文本分析管道设计。保留标题、列表、表格、链接等关键文档结构。
+            </p>
+            <div class="flex flex-wrap gap-4">
+              <a
+                href="#install"
+                class="inline-flex items-center gap-2 px-7 py-3.5 bg-accent text-surface font-display font-semibold text-sm rounded-xl hover:brightness-110 transition-all active:scale-[0.98]"
+              >
+                开始使用
+                <svg
+                  class="w-4 h-4"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                >
+                  <path d="M5 12h14M12 5l7 7-7 7" />
+                </svg>
+              </a>
+              <a
+                href="https://pypi.org/project/markitdown/"
+                target="_blank"
+                class="inline-flex items-center gap-2 px-7 py-3.5 border border-border text-text-dim font-display font-medium text-sm rounded-xl hover:border-accent/50 hover:text-text transition-all"
+              >
+                PyPI ↗
+              </a>
+            </div>
+          </div>
 
-                <!-- Terminal mockup -->
-                <div class="fade-in" style="transition-delay: 150ms">
-                    <div class="code-block shadow-2xl shadow-black/40">
-                        <div class="code-header">
-                            <span class="dot bg-[#ff5f57]"></span>
-                            <span class="dot bg-[#febc2e]"></span>
-                            <span class="dot bg-[#28c840]"></span>
-                            <span class="ml-2">终端</span>
-                        </div>
-                        <pre class="font-mono text-text-dim"><code><span class="text-muted">$</span> <span class="text-text">pip install</span> <span class="text-accent">'markitdown[all]'</span>
+          <!-- Terminal mockup -->
+          <div class="fade-in" style="transition-delay: 150ms">
+            <div class="code-block shadow-2xl shadow-black/40">
+              <div class="code-header">
+                <span class="dot bg-[#ff5f57]"></span>
+                <span class="dot bg-[#febc2e]"></span>
+                <span class="dot bg-[#28c840]"></span>
+                <span class="ml-2">终端</span>
+              </div>
+              <pre
+                class="font-mono text-text-dim"
+              ><code><span class="text-muted">$</span> <span class="text-text">pip install</span> <span class="text-accent">'markitdown[all]'</span>
 
 <span class="text-muted">$</span> <span class="text-text">markitdown</span> report.pdf <span class="text-muted">-o</span> output.md
 <span class="text-[#28c840]">✓</span> <span class="text-text-dim">转换完成 → output.md</span>
@@ -192,339 +125,446 @@
 <span class="text-muted">>>></span> <span class="text-accent">from</span> markitdown <span class="text-accent">import</span> MarkItDown
 <span class="text-muted">>>></span> md = MarkItDown()
 <span class="text-muted">>>></span> result = md.convert(<span class="text-accent">"slides.pptx"</span>)
-<span class="text-muted">>>></span> <span class="text-text">print</span>(result.text_content)</code></pre>
-                    </div>
-                </div>
+<span class="text-muted">>>></span> <span class="text-text">print</span>(result.markdown)</code></pre>
             </div>
+          </div>
         </div>
+      </div>
 
-        <div class="absolute bottom-0 inset-x-0 glow-line"></div>
+      <div class="absolute bottom-0 inset-x-0 glow-line"></div>
     </section>
 
     <!-- Why Markdown -->
     <section id="features" class="py-28">
-        <div class="max-w-6xl mx-auto px-6">
-            <div class="fade-in max-w-2xl mb-16">
-                <p class="text-accent font-mono text-sm mb-3 tracking-wide">为什么选择 MARKDOWN？</p>
-                <h2 class="font-display font-bold text-3xl lg:text-4xl tracking-tighter mb-5">LLM 的原生语言</h2>
-                <p class="text-text-dim leading-relaxed">
-                    Markdown 接近纯文本，标记极少，却能表达重要的文档结构。
-                    GPT-4o 等主流 LLM 原生"说" Markdown，在响应中自发使用它。
-                    这意味着它们在大量 Markdown 文本上训练过，且 token 效率极高。
-                </p>
-            </div>
-
-            <div class="grid md:grid-cols-3 gap-5 fade-in" style="transition-delay:100ms">
-                <div class="format-card">
-                    <div class="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center mb-4">
-                        <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"/></svg>
-                    </div>
-                    <h3 class="font-display font-semibold text-lg mb-2">轻量高效</h3>
-                    <p class="text-text-dim text-sm leading-relaxed">最小标记开销，极高的 token 效率，对 LLM 管道友好。</p>
-                </div>
-                <div class="format-card">
-                    <div class="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center mb-4">
-                        <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z"/></svg>
-                    </div>
-                    <h3 class="font-display font-semibold text-lg mb-2">结构保留</h3>
-                    <p class="text-text-dim text-sm leading-relaxed">完整保留标题、列表、表格、链接等文档结构信息。</p>
-                </div>
-                <div class="format-card">
-                    <div class="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center mb-4">
-                        <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M14.25 6.087c0-.355.186-.676.401-.959.221-.29.349-.634.349-1.003 0-1.036-1.007-1.875-2.25-1.875s-2.25.84-2.25 1.875c0 .369.128.713.349 1.003.215.283.401.604.401.959v0a.64.64 0 01-.657.643 48.39 48.39 0 01-4.163-.3c.186 1.613.293 3.25.315 4.907a.656.656 0 01-.658.663v0c-.355 0-.676-.186-.959-.401a1.647 1.647 0 00-1.003-.349c-1.036 0-1.875 1.007-1.875 2.25s.84 2.25 1.875 2.25c.369 0 .713-.128 1.003-.349.283-.215.604-.401.959-.401v0c.31 0 .555.26.532.57a48.039 48.039 0 01-.642 5.056c1.518.19 3.058.309 4.616.354a.64.64 0 00.657-.643v0c0-.355-.186-.676-.401-.959a1.647 1.647 0 01-.349-1.003c0-1.035 1.008-1.875 2.25-1.875 1.243 0 2.25.84 2.25 1.875 0 .369-.128.713-.349 1.003-.215.283-.401.604-.401.959v0c0 .333.277.599.61.58a48.1 48.1 0 005.427-.63 48.05 48.05 0 00.582-4.717.532.532 0 00-.533-.57v0c-.355 0-.676.186-.959.401-.29.221-.634.349-1.003.349-1.035 0-1.875-1.007-1.875-2.25s.84-2.25 1.875-2.25c.37 0 .713.128 1.003.349.283.215.604.401.959.401v0a.656.656 0 00.658-.663 48.422 48.422 0 00-.37-5.36c-1.886.342-3.81.574-5.766.689a.578.578 0 01-.61-.58v0z"/></svg>
-                    </div>
-                    <h3 class="font-display font-semibold text-lg mb-2">插件扩展</h3>
-                    <p class="text-text-dim text-sm leading-relaxed">支持第三方插件系统，包括 OCR、Azure Document Intelligence 等。</p>
-                </div>
-            </div>
+      <div class="max-w-6xl mx-auto px-6">
+        <div class="fade-in max-w-2xl mb-16">
+          <p class="text-accent font-mono text-sm mb-3 tracking-wide">为什么选择 MARKDOWN？</p>
+          <h2 class="font-display font-bold text-3xl lg:text-4xl tracking-tighter mb-5">
+            LLM 的原生语言
+          </h2>
+          <p class="text-text-dim leading-relaxed">
+            Markdown 接近纯文本，标记极少，却能表达重要的文档结构。 GPT-4o 等主流 LLM 原生"说"
+            Markdown，在响应中自发使用它。
+            这意味着它们在大量 Markdown 文本上训练过，且 token 效率极高。
+          </p>
         </div>
+
+        <div class="grid md:grid-cols-3 gap-5 fade-in" style="transition-delay: 100ms">
+          <div class="format-card">
+            <div class="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center mb-4">
+              <svg
+                class="w-5 h-5 text-accent"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                viewBox="0 0 24 24"
+              >
+                <path d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
+              </svg>
+            </div>
+            <h3 class="font-display font-semibold text-lg mb-2">轻量高效</h3>
+            <p class="text-text-dim text-sm leading-relaxed">
+              最小标记开销，极高的 token 效率，对 LLM 管道友好。
+            </p>
+          </div>
+          <div class="format-card">
+            <div class="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center mb-4">
+              <svg
+                class="w-5 h-5 text-accent"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z"
+                />
+              </svg>
+            </div>
+            <h3 class="font-display font-semibold text-lg mb-2">结构保留</h3>
+            <p class="text-text-dim text-sm leading-relaxed">
+              完整保留标题、列表、表格、链接等文档结构信息。
+            </p>
+          </div>
+          <div class="format-card">
+            <div class="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center mb-4">
+              <svg
+                class="w-5 h-5 text-accent"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  d="M14.25 6.087c0-.355.186-.676.401-.959.221-.29.349-.634.349-1.003 0-1.036-1.007-1.875-2.25-1.875s-2.25.84-2.25 1.875c0 .369.128.713.349 1.003.215.283.401.604.401.959v0a.64.64 0 01-.657.643 48.39 48.39 0 01-4.163-.3c.186 1.613.293 3.25.315 4.907a.656.656 0 01-.658.663v0c-.355 0-.676-.186-.959-.401a1.647 1.647 0 00-1.003-.349c-1.036 0-1.875 1.007-1.875 2.25s.84 2.25 1.875 2.25c.369 0 .713-.128 1.003-.349.283-.215.604-.401.959-.401v0c.31 0 .555.26.532.57a48.039 48.039 0 01-.642 5.056c1.518.19 3.058.309 4.616.354a.64.64 0 00.657-.643v0c0-.355-.186-.676-.401-.959a1.647 1.647 0 01-.349-1.003c0-1.035 1.008-1.875 2.25-1.875 1.243 0 2.25.84 2.25 1.875 0 .369-.128.713-.349 1.003-.215.283-.401.604-.401.959v0c0 .333.277.599.61.58a48.1 48.1 0 005.427-.63 48.05 48.05 0 00.582-4.717.532.532 0 00-.533-.57v0c-.355 0-.676.186-.959.401-.29.221-.634.349-1.003.349-1.035 0-1.875-1.007-1.875-2.25s.84-2.25 1.875-2.25c.37 0 .713.128 1.003.349.283.215.604.401.959.401v0a.656.656 0 00.658-.663 48.422 48.422 0 00-.37-5.36c-1.886.342-3.81.574-5.766.689a.578.578 0 01-.61-.58v0z"
+                />
+              </svg>
+            </div>
+            <h3 class="font-display font-semibold text-lg mb-2">插件扩展</h3>
+            <p class="text-text-dim text-sm leading-relaxed">
+              支持第三方插件系统，包括 OCR、Azure Document Intelligence 等。
+            </p>
+          </div>
+        </div>
+      </div>
     </section>
 
     <div class="glow-line max-w-6xl mx-auto"></div>
 
     <!-- Supported Formats -->
     <section id="formats" class="py-28">
-        <div class="max-w-6xl mx-auto px-6">
-            <div class="fade-in mb-16">
-                <p class="text-accent font-mono text-sm mb-3 tracking-wide">支持格式</p>
-                <h2 class="font-display font-bold text-3xl lg:text-4xl tracking-tighter">覆盖主流文件类型</h2>
-            </div>
-
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 fade-in" style="transition-delay:100ms">
-                <div class="format-card text-center">
-                    <div class="text-2xl mb-2">📄</div>
-                    <p class="font-display font-medium text-sm">PDF</p>
-                </div>
-                <div class="format-card text-center">
-                    <div class="text-2xl mb-2">📊</div>
-                    <p class="font-display font-medium text-sm">PowerPoint</p>
-                </div>
-                <div class="format-card text-center">
-                    <div class="text-2xl mb-2">📝</div>
-                    <p class="font-display font-medium text-sm">Word</p>
-                </div>
-                <div class="format-card text-center">
-                    <div class="text-2xl mb-2">📈</div>
-                    <p class="font-display font-medium text-sm">Excel</p>
-                </div>
-                <div class="format-card text-center">
-                    <div class="text-2xl mb-2">🖼️</div>
-                    <p class="font-display font-medium text-sm">图片 (OCR)</p>
-                </div>
-                <div class="format-card text-center">
-                    <div class="text-2xl mb-2">🎵</div>
-                    <p class="font-display font-medium text-sm">音频转录</p>
-                </div>
-                <div class="format-card text-center">
-                    <div class="text-2xl mb-2">🌐</div>
-                    <p class="font-display font-medium text-sm">HTML</p>
-                </div>
-                <div class="format-card text-center">
-                    <div class="text-2xl mb-2">📋</div>
-                    <p class="font-display font-medium text-sm">CSV / JSON / XML</p>
-                </div>
-                <div class="format-card text-center">
-                    <div class="text-2xl mb-2">📦</div>
-                    <p class="font-display font-medium text-sm">ZIP 文件</p>
-                </div>
-                <div class="format-card text-center">
-                    <div class="text-2xl mb-2">▶️</div>
-                    <p class="font-display font-medium text-sm">YouTube URL</p>
-                </div>
-                <div class="format-card text-center">
-                    <div class="text-2xl mb-2">📚</div>
-                    <p class="font-display font-medium text-sm">EPub</p>
-                </div>
-                <div class="format-card text-center">
-                    <div class="text-2xl mb-2">✨</div>
-                    <p class="font-display font-medium text-sm">更多格式…</p>
-                </div>
-            </div>
+      <div class="max-w-6xl mx-auto px-6">
+        <div class="fade-in mb-16">
+          <p class="text-accent font-mono text-sm mb-3 tracking-wide">支持格式</p>
+          <h2 class="font-display font-bold text-3xl lg:text-4xl tracking-tighter">
+            覆盖主流文件类型
+          </h2>
         </div>
+
+        <div
+          class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 fade-in"
+          style="transition-delay: 100ms"
+        >
+          <div class="format-card text-center">
+            <div class="text-2xl mb-2">📄</div>
+            <p class="font-display font-medium text-sm">PDF</p>
+          </div>
+          <div class="format-card text-center">
+            <div class="text-2xl mb-2">📊</div>
+            <p class="font-display font-medium text-sm">PowerPoint</p>
+          </div>
+          <div class="format-card text-center">
+            <div class="text-2xl mb-2">📝</div>
+            <p class="font-display font-medium text-sm">Word</p>
+          </div>
+          <div class="format-card text-center">
+            <div class="text-2xl mb-2">📈</div>
+            <p class="font-display font-medium text-sm">Excel</p>
+          </div>
+          <div class="format-card text-center">
+            <div class="text-2xl mb-2">🖼️</div>
+            <p class="font-display font-medium text-sm">图片（说明）</p>
+          </div>
+          <div class="format-card text-center">
+            <div class="text-2xl mb-2">🎵</div>
+            <p class="font-display font-medium text-sm">音频转录</p>
+          </div>
+          <div class="format-card text-center">
+            <div class="text-2xl mb-2">🌐</div>
+            <p class="font-display font-medium text-sm">HTML</p>
+          </div>
+          <div class="format-card text-center">
+            <div class="text-2xl mb-2">📋</div>
+            <p class="font-display font-medium text-sm">CSV / JSON / XML</p>
+          </div>
+          <div class="format-card text-center">
+            <div class="text-2xl mb-2">📦</div>
+            <p class="font-display font-medium text-sm">ZIP 文件</p>
+          </div>
+          <div class="format-card text-center">
+            <div class="text-2xl mb-2">▶️</div>
+            <p class="font-display font-medium text-sm">YouTube URL</p>
+          </div>
+          <div class="format-card text-center">
+            <div class="text-2xl mb-2">📚</div>
+            <p class="font-display font-medium text-sm">EPub</p>
+          </div>
+          <div class="format-card text-center">
+            <div class="text-2xl mb-2">✨</div>
+            <p class="font-display font-medium text-sm">更多格式…</p>
+          </div>
+        </div>
+      </div>
     </section>
 
     <div class="glow-line max-w-6xl mx-auto"></div>
 
     <!-- Installation -->
     <section id="install" class="py-28">
-        <div class="max-w-6xl mx-auto px-6">
-            <div class="grid lg:grid-cols-[1fr_1.4fr] gap-16 items-start">
-                <div class="fade-in lg:sticky lg:top-28">
-                    <p class="text-accent font-mono text-sm mb-3 tracking-wide">快速开始</p>
-                    <h2 class="font-display font-bold text-3xl lg:text-4xl tracking-tighter mb-5">安装</h2>
-                    <p class="text-text-dim leading-relaxed mb-4">
-                        需要 Python 3.10+。建议使用虚拟环境。
-                    </p>
-                    <p class="text-text-dim leading-relaxed text-sm">
-                        使用 <code class="px-1.5 py-0.5 bg-card border border-border rounded font-mono text-xs">pip install 'markitdown[all]'</code> 安装所有依赖，
-                        或按需选择特定格式支持。
-                    </p>
-                </div>
+      <div class="max-w-6xl mx-auto px-6">
+        <div class="grid lg:grid-cols-[1fr_1.4fr] gap-16 items-start">
+          <div class="fade-in lg:sticky lg:top-28">
+            <p class="text-accent font-mono text-sm mb-3 tracking-wide">快速开始</p>
+            <h2 class="font-display font-bold text-3xl lg:text-4xl tracking-tighter mb-5">安装</h2>
+            <p class="text-text-dim leading-relaxed mb-4">
+              需要 Python 3.10 到 3.14。建议使用虚拟环境。
+              图片说明和语音转录依赖网页托管服务。
+            </p>
+            <p class="text-text-dim leading-relaxed text-sm">
+              使用
+              <code class="px-1.5 py-0.5 bg-card border border-border rounded font-mono text-xs"
+                >pip install 'markitdown[all]'</code
+              >
+              安装所有依赖，
+              或按需选择特定格式支持。
+            </p>
+          </div>
 
-                <div class="space-y-5 fade-in" style="transition-delay:100ms">
-                    <div class="code-block">
-                        <div class="code-header">
-                            <span class="dot bg-accent"></span>
-                            pip 安装
-                        </div>
-                        <pre class="font-mono text-text-dim"><code><span class="text-muted"># 安装所有功能</span>
+          <div class="space-y-5 fade-in" style="transition-delay: 100ms">
+            <div class="code-block">
+              <div class="code-header">
+                <span class="dot bg-accent"></span>
+                pip 安装
+              </div>
+              <pre
+                class="font-mono text-text-dim"
+              ><code><span class="text-muted"># 安装所有功能</span>
 pip install <span class="text-accent">'markitdown[all]'</span>
 
 <span class="text-muted"># 或仅安装特定格式支持</span>
 pip install <span class="text-accent">'markitdown[pdf, docx, pptx]'</span></code></pre>
-                    </div>
+            </div>
 
-                    <div class="code-block">
-                        <div class="code-header">
-                            <span class="dot bg-accent"></span>
-                            从源码安装
-                        </div>
-                        <pre class="font-mono text-text-dim"><code>git clone git@github.com:microsoft/markitdown.git
+            <div class="code-block">
+              <div class="code-header">
+                <span class="dot bg-accent"></span>
+                从源码安装
+              </div>
+              <pre
+                class="font-mono text-text-dim"
+              ><code>git clone git@github.com:microsoft/markitdown.git
 cd markitdown
 pip install -e <span class="text-accent">'packages/markitdown[all]'</span></code></pre>
-                    </div>
-
-                    <div class="code-block">
-                        <div class="code-header">
-                            <span class="dot bg-accent"></span>
-                            Docker
-                        </div>
-                        <pre class="font-mono text-text-dim"><code>docker build -t markitdown:latest .
-docker run --rm -i markitdown:latest < ~/your-file.pdf > output.md</code></pre>
-                    </div>
-                </div>
             </div>
+
+            <div class="code-block">
+              <div class="code-header">
+                <span class="dot bg-accent"></span>
+                Docker
+              </div>
+              <pre class="font-mono text-text-dim"><code>docker build -t markitdown:latest .
+docker run --rm -i markitdown:latest &lt; ~/your-file.pdf > output.md</code></pre>
+            </div>
+          </div>
         </div>
+      </div>
     </section>
 
     <div class="glow-line max-w-6xl mx-auto"></div>
 
     <!-- Optional Dependencies -->
     <section class="py-28">
-        <div class="max-w-6xl mx-auto px-6">
-            <div class="fade-in mb-16">
-                <p class="text-accent font-mono text-sm mb-3 tracking-wide">可选依赖</p>
-                <h2 class="font-display font-bold text-3xl lg:text-4xl tracking-tighter mb-5">按需安装</h2>
-                <p class="text-text-dim max-w-[55ch] leading-relaxed">只安装你需要的格式支持，保持环境精简。</p>
-            </div>
-
-            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 fade-in" style="transition-delay:80ms">
-                <div class="format-card flex items-start gap-4">
-                    <code class="text-accent font-mono text-sm whitespace-nowrap mt-0.5">[pptx]</code>
-                    <p class="text-text-dim text-sm">PowerPoint 文件支持</p>
-                </div>
-                <div class="format-card flex items-start gap-4">
-                    <code class="text-accent font-mono text-sm whitespace-nowrap mt-0.5">[docx]</code>
-                    <p class="text-text-dim text-sm">Word 文件支持</p>
-                </div>
-                <div class="format-card flex items-start gap-4">
-                    <code class="text-accent font-mono text-sm whitespace-nowrap mt-0.5">[xlsx]</code>
-                    <p class="text-text-dim text-sm">Excel 文件支持</p>
-                </div>
-                <div class="format-card flex items-start gap-4">
-                    <code class="text-accent font-mono text-sm whitespace-nowrap mt-0.5">[xls]</code>
-                    <p class="text-text-dim text-sm">旧版 Excel 文件支持</p>
-                </div>
-                <div class="format-card flex items-start gap-4">
-                    <code class="text-accent font-mono text-sm whitespace-nowrap mt-0.5">[pdf]</code>
-                    <p class="text-text-dim text-sm">PDF 文件支持</p>
-                </div>
-                <div class="format-card flex items-start gap-4">
-                    <code class="text-accent font-mono text-sm whitespace-nowrap mt-0.5">[outlook]</code>
-                    <p class="text-text-dim text-sm">Outlook 消息支持</p>
-                </div>
-                <div class="format-card flex items-start gap-4">
-                    <code class="text-accent font-mono text-sm whitespace-nowrap mt-0.5">[az-doc-intel]</code>
-                    <p class="text-text-dim text-sm">Azure Document Intelligence</p>
-                </div>
-                <div class="format-card flex items-start gap-4">
-                    <code class="text-accent font-mono text-sm whitespace-nowrap mt-0.5">[audio-transcription]</code>
-                    <p class="text-text-dim text-sm">WAV / MP3 音频转录</p>
-                </div>
-                <div class="format-card flex items-start gap-4">
-                    <code class="text-accent font-mono text-sm whitespace-nowrap mt-0.5">[youtube-transcription]</code>
-                    <p class="text-text-dim text-sm">YouTube 视频转录</p>
-                </div>
-            </div>
+      <div class="max-w-6xl mx-auto px-6">
+        <div class="fade-in mb-16">
+          <p class="text-accent font-mono text-sm mb-3 tracking-wide">可选依赖</p>
+          <h2 class="font-display font-bold text-3xl lg:text-4xl tracking-tighter mb-5">
+            按需安装
+          </h2>
+          <p class="text-text-dim max-w-[55ch] leading-relaxed">
+            只安装你需要的格式支持，保持环境精简。
+          </p>
         </div>
+
+        <div
+          class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 fade-in"
+          style="transition-delay: 80ms"
+        >
+          <div class="format-card flex items-start gap-4">
+            <code class="text-accent font-mono text-sm whitespace-nowrap mt-0.5">[pptx]</code>
+            <p class="text-text-dim text-sm">PowerPoint 文件支持</p>
+          </div>
+          <div class="format-card flex items-start gap-4">
+            <code class="text-accent font-mono text-sm whitespace-nowrap mt-0.5">[docx]</code>
+            <p class="text-text-dim text-sm">Word 文件支持</p>
+          </div>
+          <div class="format-card flex items-start gap-4">
+            <code class="text-accent font-mono text-sm whitespace-nowrap mt-0.5">[xlsx]</code>
+            <p class="text-text-dim text-sm">Excel 文件支持</p>
+          </div>
+          <div class="format-card flex items-start gap-4">
+            <code class="text-accent font-mono text-sm whitespace-nowrap mt-0.5">[xls]</code>
+            <p class="text-text-dim text-sm">旧版 Excel 文件支持</p>
+          </div>
+          <div class="format-card flex items-start gap-4">
+            <code class="text-accent font-mono text-sm whitespace-nowrap mt-0.5">[pdf]</code>
+            <p class="text-text-dim text-sm">PDF 文件支持</p>
+          </div>
+          <div class="format-card flex items-start gap-4">
+            <code class="text-accent font-mono text-sm whitespace-nowrap mt-0.5">[outlook]</code>
+            <p class="text-text-dim text-sm">Outlook 消息支持</p>
+          </div>
+          <div class="format-card flex items-start gap-4">
+            <code class="text-accent font-mono text-sm whitespace-nowrap mt-0.5"
+              >[az-doc-intel]</code
+            >
+            <p class="text-text-dim text-sm">Azure Document Intelligence</p>
+          </div>
+          <div class="format-card flex items-start gap-4">
+            <code class="text-accent font-mono text-sm whitespace-nowrap mt-0.5"
+              >[az-content-understanding]</code
+            >
+            <p class="text-text-dim text-sm">Azure Content Understanding</p>
+          </div>
+          <div class="format-card flex items-start gap-4">
+            <code class="text-accent font-mono text-sm whitespace-nowrap mt-0.5"
+              >[audio-transcription]</code
+            >
+            <p class="text-text-dim text-sm">WAV / MP3 音频转录</p>
+          </div>
+          <div class="format-card flex items-start gap-4">
+            <code class="text-accent font-mono text-sm whitespace-nowrap mt-0.5"
+              >[youtube-transcription]</code
+            >
+            <p class="text-text-dim text-sm">YouTube 视频转录</p>
+          </div>
+        </div>
+      </div>
     </section>
 
     <div class="glow-line max-w-6xl mx-auto"></div>
 
     <!-- Usage -->
     <section id="usage" class="py-28">
-        <div class="max-w-6xl mx-auto px-6">
-            <div class="fade-in mb-16">
-                <p class="text-accent font-mono text-sm mb-3 tracking-wide">使用方法</p>
-                <h2 class="font-display font-bold text-3xl lg:text-4xl tracking-tighter">命令行 & Python API</h2>
-            </div>
+      <div class="max-w-6xl mx-auto px-6">
+        <div class="fade-in mb-16">
+          <p class="text-accent font-mono text-sm mb-3 tracking-wide">使用方法</p>
+          <h2 class="font-display font-bold text-3xl lg:text-4xl tracking-tighter">
+            命令行 & Python API
+          </h2>
+        </div>
 
-            <div class="grid lg:grid-cols-2 gap-8">
-                <!-- CLI -->
-                <div class="space-y-5 fade-in">
-                    <h3 class="font-display font-semibold text-xl">命令行</h3>
-                    <div class="code-block">
-                        <div class="code-header">
-                            <span class="dot bg-accent"></span>
-                            基本转换
-                        </div>
-                        <pre class="font-mono text-text-dim"><code><span class="text-muted">$</span> markitdown path-to-file.pdf > document.md
+        <div class="grid lg:grid-cols-2 gap-8">
+          <!-- CLI -->
+          <div class="space-y-5 fade-in">
+            <h3 class="font-display font-semibold text-xl">命令行</h3>
+            <div class="code-block">
+              <div class="code-header">
+                <span class="dot bg-accent"></span>
+                基本转换
+              </div>
+              <pre
+                class="font-mono text-text-dim"
+              ><code><span class="text-muted">$</span> markitdown path-to-file.pdf > document.md
 
 <span class="text-muted"># 使用 -o 指定输出文件</span>
 <span class="text-muted">$</span> markitdown path-to-file.pdf <span class="text-accent">-o</span> document.md
 
 <span class="text-muted"># 管道传输</span>
 <span class="text-muted">$</span> cat path-to-file.pdf | markitdown</code></pre>
-                    </div>
-                    <div class="code-block">
-                        <div class="code-header">
-                            <span class="dot bg-accent"></span>
-                            Azure Document Intelligence
-                        </div>
-                        <pre class="font-mono text-text-dim"><code><span class="text-muted">$</span> markitdown file.pdf -o doc.md \
-    <span class="text-accent">-d</span> <span class="text-accent">-e</span> <span class="text-text">"&lt;endpoint&gt;"</span></code></pre>
-                    </div>
-                </div>
+            </div>
+            <div class="code-block">
+              <div class="code-header">
+                <span class="dot bg-accent"></span>
+                Azure Document Intelligence
+              </div>
+              <pre
+                class="font-mono text-text-dim"
+              ><code><span class="text-muted"># 用环境变量保存端点，只需开 -d</span>
+<span class="text-muted">$</span> <span class="text-text">export</span> MARKITDOWN_DOCINTEL_ENDPOINT=<span class="text-accent">"&lt;endpoint&gt;"</span>
+<span class="text-muted">$</span> markitdown file.pdf -o doc.md <span class="text-accent">-d</span>
 
-                <!-- Python API -->
-                <div class="space-y-5 fade-in" style="transition-delay:100ms">
-                    <h3 class="font-display font-semibold text-xl">Python API</h3>
-                    <div class="code-block">
-                        <div class="code-header">
-                            <span class="dot bg-accent"></span>
-                            基本用法
-                        </div>
-                        <pre class="font-mono text-text-dim"><code><span class="text-accent">from</span> markitdown <span class="text-accent">import</span> MarkItDown
+<span class="text-muted"># 或选模型、附加功能、查询字段</span>
+<span class="text-muted">$</span> markitdown file.pdf <span class="text-accent">--use-docintel</span> \
+    <span class="text-accent">--endpoint</span> <span class="text-text">"&lt;endpoint&gt;"</span> \
+    <span class="text-accent">--docintel-model-id</span> <span class="text-text">prebuilt-layout</span> \
+    <span class="text-accent">--docintel-features</span> <span class="text-text">"ocrHighResolution,styleFont"</span> \
+    <span class="text-accent">--docintel-query-fields</span> <span class="text-text">"Title,Author"</span></code></pre>
+            </div>
+          </div>
+
+          <!-- Python API -->
+          <div class="space-y-5 fade-in" style="transition-delay: 100ms">
+            <h3 class="font-display font-semibold text-xl">Python API</h3>
+            <div class="code-block">
+              <div class="code-header">
+                <span class="dot bg-accent"></span>
+                基本用法
+              </div>
+              <pre
+                class="font-mono text-text-dim"
+              ><code><span class="text-accent">from</span> markitdown <span class="text-accent">import</span> MarkItDown
 
 md = MarkItDown(enable_plugins=<span class="text-accent">False</span>)
 result = md.convert(<span class="text-accent">"test.xlsx"</span>)
-<span class="text-text">print</span>(result.text_content)</code></pre>
-                    </div>
-                    <div class="code-block">
-                        <div class="code-header">
-                            <span class="dot bg-accent"></span>
-                            LLM 图像描述
-                        </div>
-                        <pre class="font-mono text-text-dim"><code><span class="text-accent">from</span> markitdown <span class="text-accent">import</span> MarkItDown
+<span class="text-text">print</span>(result.markdown)</code></pre>
+            </div>
+            <div class="code-block">
+              <div class="code-header">
+                <span class="dot bg-accent"></span>
+                LLM 图像描述
+              </div>
+              <pre
+                class="font-mono text-text-dim"
+              ><code><span class="text-accent">from</span> markitdown <span class="text-accent">import</span> MarkItDown
 <span class="text-accent">from</span> openai <span class="text-accent">import</span> OpenAI
 
-client = OpenAI()
+client = OpenAI(max_retries=5)
 md = MarkItDown(
     llm_client=client,
     llm_model=<span class="text-accent">"gpt-4o"</span>,
 )
 result = md.convert(<span class="text-accent">"example.jpg"</span>)
-<span class="text-text">print</span>(result.text_content)</code></pre>
-                    </div>
-                </div>
+<span class="text-text">print</span>(result.markdown)</code></pre>
             </div>
+          </div>
         </div>
+      </div>
     </section>
 
     <div class="glow-line max-w-6xl mx-auto"></div>
 
     <!-- Plugins -->
     <section id="plugins" class="py-28">
-        <div class="max-w-6xl mx-auto px-6">
-            <div class="grid lg:grid-cols-[1fr_1.4fr] gap-16 items-start">
-                <div class="fade-in lg:sticky lg:top-28">
-                    <p class="text-accent font-mono text-sm mb-3 tracking-wide">生态系统</p>
-                    <h2 class="font-display font-bold text-3xl lg:text-4xl tracking-tighter mb-5">插件系统</h2>
-                    <p class="text-text-dim leading-relaxed mb-6">
-                        MarkItDown 支持第三方插件扩展。默认禁用，按需启用。
-                        在 GitHub 搜索标签 <code class="px-1.5 py-0.5 bg-card border border-border rounded font-mono text-xs">#markitdown-plugin</code> 发现更多插件。
-                    </p>
-                    <div class="code-block">
-                        <div class="code-header">
-                            <span class="dot bg-accent"></span>
-                            插件命令
-                        </div>
-                        <pre class="font-mono text-text-dim text-sm"><code><span class="text-muted"># 列出已安装插件</span>
+      <div class="max-w-6xl mx-auto px-6">
+        <div class="grid lg:grid-cols-[1fr_1.4fr] gap-16 items-start">
+          <div class="fade-in lg:sticky lg:top-28">
+            <p class="text-accent font-mono text-sm mb-3 tracking-wide">生态系统</p>
+            <h2 class="font-display font-bold text-3xl lg:text-4xl tracking-tighter mb-5">
+              插件系统
+            </h2>
+            <p class="text-text-dim leading-relaxed mb-6">
+              MarkItDown 支持第三方插件扩展。默认禁用，按需启用。
+              在 GitHub 搜索标签
+              <code class="px-1.5 py-0.5 bg-card border border-border rounded font-mono text-xs"
+                >#markitdown-plugin</code
+              >
+              发现更多插件。
+            </p>
+            <div class="code-block">
+              <div class="code-header">
+                <span class="dot bg-accent"></span>
+                插件命令
+              </div>
+              <pre
+                class="font-mono text-text-dim text-sm"
+              ><code><span class="text-muted"># 列出已安装插件</span>
 markitdown --list-plugins
 
 <span class="text-muted"># 启用插件转换</span>
 markitdown --use-plugins file.pdf</code></pre>
-                    </div>
-                </div>
+            </div>
+          </div>
 
-                <div class="fade-in" style="transition-delay:100ms">
-                    <div class="format-card mb-5">
-                        <div class="flex items-center gap-3 mb-4">
-                            <div class="w-8 h-8 rounded-lg bg-accent/10 flex items-center justify-center">
-                                <svg class="w-4 h-4 text-accent" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                            </div>
-                            <h3 class="font-display font-semibold text-lg">markitdown-ocr</h3>
-                        </div>
-                        <p class="text-text-dim text-sm leading-relaxed mb-5">
-                            为 PDF、DOCX、PPTX 和 XLSX 转换器添加 OCR 支持，使用 LLM Vision 从嵌入的图像中提取文本。
-                            不需要新的 ML 库或二进制依赖项。
-                        </p>
-                        <div class="code-block">
-                            <div class="code-header">
-                                <span class="dot bg-accent"></span>
-                                OCR 插件用法
-                            </div>
-                            <pre class="font-mono text-text-dim text-sm"><code>pip install markitdown-ocr openai
+          <div class="fade-in" style="transition-delay: 100ms">
+            <div class="format-card mb-5">
+              <div class="flex items-center gap-3 mb-4">
+                <div class="w-8 h-8 rounded-lg bg-accent/10 flex items-center justify-center">
+                  <svg
+                    class="w-4 h-4 text-accent"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"
+                    />
+                    <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                </div>
+                <h3 class="font-display font-semibold text-lg">markitdown-ocr</h3>
+              </div>
+              <p class="text-text-dim text-sm leading-relaxed mb-5">
+                为 PDF、DOCX、PPTX 和 XLSX 转换器添加 OCR 支持，使用 LLM Vision
+                从嵌入的图像中提取文本。
+                不需要新的 ML 库或二进制依赖项。
+              </p>
+              <div class="code-block">
+                <div class="code-header">
+                  <span class="dot bg-accent"></span>
+                  OCR 插件用法
+                </div>
+                <pre class="font-mono text-text-dim text-sm"><code>pip install markitdown-ocr openai
 
 <span class="text-accent">from</span> markitdown <span class="text-accent">import</span> MarkItDown
 <span class="text-accent">from</span> openai <span class="text-accent">import</span> OpenAI
@@ -535,146 +575,328 @@ md = MarkItDown(
     llm_model=<span class="text-accent">"gpt-4o"</span>,
 )
 result = md.convert(<span class="text-accent">"document.pdf"</span>)
-<span class="text-text">print</span>(result.text_content)</code></pre>
-                        </div>
-                    </div>
-
-                    <div class="format-card">
-                        <div class="flex items-center gap-3 mb-4">
-                            <div class="w-8 h-8 rounded-lg bg-accent/10 flex items-center justify-center">
-                                <svg class="w-4 h-4 text-accent" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418"/></svg>
-                            </div>
-                            <h3 class="font-display font-semibold text-lg">MCP 服务器</h3>
-                        </div>
-                        <p class="text-text-dim text-sm leading-relaxed">
-                            提供 MCP（模型上下文协议）服务器，用于与 Claude Desktop 等 LLM 应用程序集成。
-                            详见 <a href="https://github.com/microsoft/markitdown/tree/main/packages/markitdown-mcp" target="_blank" class="text-accent hover:underline">markitdown-mcp</a>。
-                        </p>
-                    </div>
-                </div>
+<span class="text-text">print</span>(result.markdown)</code></pre>
+              </div>
             </div>
+
+            <div class="format-card mb-5">
+              <div class="flex items-center gap-3 mb-4">
+                <div class="w-8 h-8 rounded-lg bg-accent/10 flex items-center justify-center">
+                  <svg
+                    class="w-4 h-4 text-accent"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M12 3v17.25m0 0c-1.472 0-2.882.265-4.185.75M12 20.25c1.472 0 2.882.265 4.185.75M18.75 4.97A48.416 48.416 0 0012 4.5c-2.291 0-4.545.16-6.75.47v13.05c2.205-.31 4.459-.47 6.75-.47s4.545.16 6.75.47V4.97z"
+                    />
+                  </svg>
+                </div>
+                <h3 class="font-display font-semibold text-lg">Azure Content Understanding</h3>
+              </div>
+              <p class="text-text-dim text-sm leading-relaxed mb-5">
+                更高质量的转换：结构化字段提取（YAML 前置元数据）、多模态支持
+                （文档、图片、音频、视频），分析器可配置。视频只有此路可选。
+                安装：<code
+                  class="px-1 py-0.5 bg-surface border border-border rounded font-mono text-xs"
+                  >pip install 'markitdown[az-content-understanding]'</code
+                >
+              </p>
+              <div class="code-block">
+                <div class="code-header">
+                  <span class="dot bg-accent"></span>
+                  Content Understanding 用法
+                </div>
+                <pre
+                  class="font-mono text-text-dim text-sm"
+                ><code><span class="text-muted">$</span> markitdown path-to-file.pdf <span class="text-accent">--use-cu</span> <span class="text-accent">--cu-endpoint</span> <span class="text-text">"&lt;endpoint&gt;"</span>
+
+<span class="text-accent">from</span> markitdown <span class="text-accent">import</span> MarkItDown
+
+<span class="text-muted"># 未指定 cu_analyzer_id 时按文件类型自动选分析器</span>
+md = MarkItDown(cu_endpoint=<span class="text-accent">"&lt;endpoint&gt;"</span>)
+result = md.convert(<span class="text-accent">"meeting.mp4"</span>)  <span class="text-muted"># 视频 → prebuilt-videoSearch</span>
+<span class="text-text">print</span>(result.markdown)</code></pre>
+              </div>
+            </div>
+
+            <div class="format-card">
+              <div class="flex items-center gap-3 mb-4">
+                <div class="w-8 h-8 rounded-lg bg-accent/10 flex items-center justify-center">
+                  <svg
+                    class="w-4 h-4 text-accent"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418"
+                    />
+                  </svg>
+                </div>
+                <h3 class="font-display font-semibold text-lg">MCP 服务器</h3>
+              </div>
+              <p class="text-text-dim text-sm leading-relaxed">
+                提供 MCP（模型上下文协议）服务器，用于与 Claude Desktop 等 LLM 应用程序集成。
+                详见
+                <a
+                  href="https://github.com/microsoft/markitdown/tree/main/packages/markitdown-mcp"
+                  target="_blank"
+                  class="text-accent hover:underline"
+                  >markitdown-mcp</a
+                >。
+              </p>
+            </div>
+          </div>
         </div>
+      </div>
     </section>
 
     <div class="glow-line max-w-6xl mx-auto"></div>
 
-    <!-- Breaking Changes -->
+    <!-- What's New / Security -->
     <section class="py-28">
-        <div class="max-w-6xl mx-auto px-6">
-            <div class="fade-in max-w-3xl">
-                <p class="text-accent font-mono text-sm mb-3 tracking-wide">重要变更</p>
-                <h2 class="font-display font-bold text-3xl lg:text-4xl tracking-tighter mb-8">0.0.1 → 0.1.0 升级指南</h2>
+      <div class="max-w-6xl mx-auto px-6">
+        <div class="fade-in max-w-3xl">
+          <p class="text-accent font-mono text-sm mb-3 tracking-wide">最新动态</p>
+          <h2 class="font-display font-bold text-3xl lg:text-4xl tracking-tighter mb-8">
+            v0.1.10 新功能与安全说明
+          </h2>
 
-                <div class="space-y-5">
-                    <div class="format-card flex gap-4">
-                        <span class="text-accent font-display font-bold text-lg mt-0.5">01</span>
-                        <div>
-                            <h4 class="font-display font-medium mb-1">可选依赖项分组</h4>
-                            <p class="text-text-dim text-sm leading-relaxed">依赖项现在组织为可选功能组。使用 <code class="px-1 py-0.5 bg-surface border border-border rounded font-mono text-xs">pip install 'markitdown[all]'</code> 可获得向后兼容行为。</p>
-                        </div>
-                    </div>
-                    <div class="format-card flex gap-4">
-                        <span class="text-accent font-display font-bold text-lg mt-0.5">02</span>
-                        <div>
-                            <h4 class="font-display font-medium mb-1">convert_stream() 变更</h4>
-                            <p class="text-text-dim text-sm leading-relaxed">现在需要二进制文件类对象（如以二进制模式打开的文件或 <code class="px-1 py-0.5 bg-surface border border-border rounded font-mono text-xs">io.BytesIO</code>），不再接受文本文件类对象。</p>
-                        </div>
-                    </div>
-                    <div class="format-card flex gap-4">
-                        <span class="text-accent font-display font-bold text-lg mt-0.5">03</span>
-                        <div>
-                            <h4 class="font-display font-medium mb-1">DocumentConverter 接口变更</h4>
-                            <p class="text-text-dim text-sm leading-relaxed">已更改为从文件类流读取而非文件路径，不再创建临时文件。插件维护者需更新代码。</p>
-                        </div>
-                    </div>
-                </div>
+          <div class="space-y-5">
+            <div class="format-card flex gap-4">
+              <span class="text-accent font-display font-bold text-lg mt-0.5">01</span>
+              <div>
+                <h4 class="font-display font-medium mb-1">Azure Document Intelligence 增强</h4>
+                <p class="text-text-dim text-sm leading-relaxed">
+                  可指定模型（<code
+                    class="px-1 py-0.5 bg-surface border border-border rounded font-mono text-xs"
+                    >docintel_model_id</code
+                  >）、分析附加功能与结构化查询字段。提取的字段以 YAML 前置元数据输出。未设
+                  <code
+                    class="px-1 py-0.5 bg-surface border border-border rounded font-mono text-xs"
+                    >AZURE_API_KEY</code
+                  >
+                  时自动用
+                  <code
+                    class="px-1 py-0.5 bg-surface border border-border rounded font-mono text-xs"
+                    >DefaultAzureCredential</code
+                  >
+                  认证。
+                </p>
+              </div>
             </div>
+            <div class="format-card flex gap-4">
+              <span class="text-accent font-display font-bold text-lg mt-0.5">02</span>
+              <div>
+                <h4 class="font-display font-medium mb-1">Azure Content Understanding（新增）</h4>
+                <p class="text-text-dim text-sm leading-relaxed">
+                  新增可选依赖
+                  <code
+                    class="px-1 py-0.5 bg-surface border border-border rounded font-mono text-xs"
+                    >markitdown[az-content-understanding]</code
+                  >。一个端点处理文档、图片、音频、视频，含结构化字段提取与自定义分析器。
+                </p>
+              </div>
+            </div>
+            <div class="format-card flex gap-4">
+              <span class="text-accent font-display font-bold text-lg mt-0.5">03</span>
+              <div>
+                <h4 class="font-display font-medium mb-1">结果属性改名</h4>
+                <p class="text-text-dim text-sm leading-relaxed">
+                  转换结果现用
+                  <code
+                    class="px-1 py-0.5 bg-surface border border-border rounded font-mono text-xs"
+                    >result.markdown</code
+                  >
+                  读取内容（旧名
+                  <code
+                    class="px-1 py-0.5 bg-surface border border-border rounded font-mono text-xs"
+                    >text_content</code
+                  >
+                  已移除）。图片描述客户端建议设
+                  <code
+                    class="px-1 py-0.5 bg-surface border border-border rounded font-mono text-xs"
+                    >max_retries=5</code
+                  >。
+                </p>
+              </div>
+            </div>
+            <div class="format-card flex gap-4">
+              <span class="text-accent font-display font-bold text-lg mt-0.5">04</span>
+              <div>
+                <h4 class="font-display font-medium mb-1">安全注意</h4>
+                <p class="text-text-dim text-sm leading-relaxed">
+                  MarkItDown
+                  以当前进程权限读写文件和网络，接入不可信输入前必须先校验和限制。只需读本地文件时调用
+                  <code
+                    class="px-1 py-0.5 bg-surface border border-border rounded font-mono text-xs"
+                    >convert_local()</code
+                  >，不要把不可信输入直接交给
+                  <code
+                    class="px-1 py-0.5 bg-surface border border-border rounded font-mono text-xs"
+                    >convert()</code
+                  >。
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
+      </div>
     </section>
 
     <div class="glow-line max-w-6xl mx-auto"></div>
 
     <!-- Contributing -->
     <section id="contribute" class="py-28">
-        <div class="max-w-6xl mx-auto px-6">
-            <div class="fade-in text-center max-w-2xl mx-auto mb-16">
-                <p class="text-accent font-mono text-sm mb-3 tracking-wide">开源社区</p>
-                <h2 class="font-display font-bold text-3xl lg:text-4xl tracking-tighter mb-5">参与贡献</h2>
-                <p class="text-text-dim leading-relaxed">
-                    本项目欢迎贡献和建议。您可以查看问题、审查 PR，或创建第三方插件。
-                    项目已采用 Microsoft 开源行为准则。
-                </p>
-            </div>
+      <div class="max-w-6xl mx-auto px-6">
+        <div class="fade-in text-center max-w-2xl mx-auto mb-16">
+          <p class="text-accent font-mono text-sm mb-3 tracking-wide">开源社区</p>
+          <h2 class="font-display font-bold text-3xl lg:text-4xl tracking-tighter mb-5">
+            参与贡献
+          </h2>
+          <p class="text-text-dim leading-relaxed">
+            本仓库只提供可嵌入其他系统的 Python 库，不接受网页服务、REST API、Web 前端或桌面应用。
+            新功能优先通过第三方插件实现 — 项目已采用 Microsoft 开源行为准则。
+          </p>
+        </div>
 
-            <div class="grid md:grid-cols-2 gap-5 max-w-3xl mx-auto fade-in" style="transition-delay:100ms">
-                <a href="https://github.com/microsoft/markitdown/issues?q=is%3Aissue+is%3Aopen+label%3A%22open+for+contribution%22"
-                   target="_blank" class="format-card group flex items-center gap-4">
-                    <div class="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center shrink-0 group-hover:bg-accent/20 transition-colors">
-                        <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M12 9v6m3-3H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    </div>
-                    <div>
-                        <h4 class="font-display font-medium group-hover:text-accent transition-colors">开放贡献的问题</h4>
-                        <p class="text-text-dim text-sm">查找可以着手解决的 Issue</p>
-                    </div>
-                </a>
-                <a href="https://github.com/microsoft/markitdown/pulls?q=is%3Apr+is%3Aopen+label%3A%22open+for+reviewing%22"
-                   target="_blank" class="format-card group flex items-center gap-4">
-                    <div class="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center shrink-0 group-hover:bg-accent/20 transition-colors">
-                        <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5"/></svg>
-                    </div>
-                    <div>
-                        <h4 class="font-display font-medium group-hover:text-accent transition-colors">开放审查的 PR</h4>
-                        <p class="text-text-dim text-sm">帮助审查社区提交的代码</p>
-                    </div>
-                </a>
+        <div
+          class="grid md:grid-cols-2 gap-5 max-w-3xl mx-auto fade-in"
+          style="transition-delay: 100ms"
+        >
+          <a
+            href="https://github.com/microsoft/markitdown/issues?q=is%3Aissue+is%3Aopen+label%3A%22open+for+contribution%22"
+            target="_blank"
+            class="format-card group flex items-center gap-4"
+          >
+            <div
+              class="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center shrink-0 group-hover:bg-accent/20 transition-colors"
+            >
+              <svg
+                class="w-5 h-5 text-accent"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                viewBox="0 0 24 24"
+              >
+                <path d="M12 9v6m3-3H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
             </div>
+            <div>
+              <h4 class="font-display font-medium group-hover:text-accent transition-colors">
+                开放贡献的问题
+              </h4>
+              <p class="text-text-dim text-sm">查找可以着手解决的 Issue</p>
+            </div>
+          </a>
+          <a
+            href="https://github.com/microsoft/markitdown/pulls?q=is%3Apr+is%3Aopen+label%3A%22open+for+reviewing%22"
+            target="_blank"
+            class="format-card group flex items-center gap-4"
+          >
+            <div
+              class="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center shrink-0 group-hover:bg-accent/20 transition-colors"
+            >
+              <svg
+                class="w-5 h-5 text-accent"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5"
+                />
+              </svg>
+            </div>
+            <div>
+              <h4 class="font-display font-medium group-hover:text-accent transition-colors">
+                开放审查的 PR
+              </h4>
+              <p class="text-text-dim text-sm">帮助审查社区提交的代码</p>
+            </div>
+          </a>
+        </div>
 
-            <!-- Dev Setup -->
-            <div class="max-w-3xl mx-auto mt-12 fade-in" style="transition-delay:150ms">
-                <div class="code-block">
-                    <div class="code-header">
-                        <span class="dot bg-accent"></span>
-                        运行测试和检查
-                    </div>
-                    <pre class="font-mono text-text-dim"><code>cd packages/markitdown
+        <!-- Dev Setup -->
+        <div class="max-w-3xl mx-auto mt-12 fade-in" style="transition-delay: 150ms">
+          <div class="code-block">
+            <div class="code-header">
+              <span class="dot bg-accent"></span>
+              运行测试和检查
+            </div>
+            <pre class="font-mono text-text-dim"><code>cd packages/markitdown
 pip install hatch
 hatch shell
 hatch test
 
 <span class="text-muted"># 提交前运行 pre-commit 检查</span>
 pre-commit run --all-files</code></pre>
-                </div>
-            </div>
+          </div>
         </div>
+      </div>
     </section>
 
     <!-- Footer -->
     <footer class="border-t border-border py-12">
-        <div class="max-w-6xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-6">
-            <div class="flex items-center gap-3">
-                <span class="font-display font-bold tracking-tight">Mark<span class="text-accent">It</span>Down</span>
-                <span class="text-muted text-sm">— Microsoft AutoGen Team</span>
-            </div>
-            <div class="flex items-center gap-6 text-sm text-text-dim">
-                <a href="https://github.com/microsoft/markitdown" target="_blank" class="hover:text-accent transition-colors">GitHub</a>
-                <a href="https://pypi.org/project/markitdown/" target="_blank" class="hover:text-accent transition-colors">PyPI</a>
-                <a href="https://opensource.microsoft.com/codeofconduct/" target="_blank" class="hover:text-accent transition-colors">行为准则</a>
-                <a href="https://cla.opensource.microsoft.com" target="_blank" class="hover:text-accent transition-colors">CLA</a>
-            </div>
+      <div
+        class="max-w-6xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-6"
+      >
+        <div class="flex items-center gap-3">
+          <span class="font-display font-bold tracking-tight"
+            >Mark<span class="text-accent">It</span>Down</span
+          >
+          <span class="text-muted text-sm">— Microsoft AutoGen Team</span>
         </div>
+        <div class="flex items-center gap-6 text-sm text-text-dim">
+          <a
+            href="https://github.com/microsoft/markitdown"
+            target="_blank"
+            class="hover:text-accent transition-colors"
+            >GitHub</a
+          >
+          <a
+            href="https://pypi.org/project/markitdown/"
+            target="_blank"
+            class="hover:text-accent transition-colors"
+            >PyPI</a
+          >
+          <a
+            href="https://opensource.microsoft.com/codeofconduct/"
+            target="_blank"
+            class="hover:text-accent transition-colors"
+            >行为准则</a
+          >
+          <a
+            href="https://cla.opensource.microsoft.com"
+            target="_blank"
+            class="hover:text-accent transition-colors"
+            >CLA</a
+          >
+        </div>
+      </div>
     </footer>
 
     <!-- Scroll animation -->
     <script>
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('visible');
-                }
-            });
-        }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("visible");
+            }
+          });
+        },
+        { threshold: 0.1, rootMargin: "0px 0px -40px 0px" },
+      );
 
-        document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+      document.querySelectorAll(".fade-in").forEach((el) => observer.observe(el));
     </script>
-</body>
+  </body>
 </html>
